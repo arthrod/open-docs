@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@platejs/docx-io':
-        specifier: 53.5.5
-        version: 53.5.5(@platejs/docx@53.0.0(platejs@53.5.2(immer@10.2.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)(use-sync-external-store@1.4.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@platejs/markdown@53.5.3(platejs@53.5.2(immer@10.2.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)(use-sync-external-store@1.4.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(platejs@53.5.2(immer@10.2.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)(use-sync-external-store@1.4.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 53.5.9
+        version: 53.5.9(@platejs/docx@53.0.0(platejs@53.5.2(immer@10.2.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)(use-sync-external-store@1.4.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@platejs/markdown@53.5.3(platejs@53.5.2(immer@10.2.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)(use-sync-external-store@1.4.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(platejs@53.5.2(immer@10.2.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)(use-sync-external-store@1.4.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       buffer:
         specifier: 6.0.3
         version: 6.0.3
@@ -209,8 +209,8 @@ packages:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
 
-  '@platejs/docx-io@53.5.5':
-    resolution: {integrity: sha512-RavPmNtSuzW46MHjGV8j4QqjdU/Y13j+XRB1b/atF6RQ4QzG+oU3OnLAMUpTdD0R2QXDpusbHrFeWC1W/wNfbw==}
+  '@platejs/docx-io@53.5.9':
+    resolution: {integrity: sha512-5rySb5gP6lgVJBeBEuWwLwY01SjZ1LFVbM2MHjTFenW1qHr1cYcX0We4oDevaoYjrg93hGzO44sI2Tek2O00yg==}
     peerDependencies:
       '@platejs/docx': '>=53.0.0'
       '@platejs/markdown': '>=53.3.17'
@@ -1270,7 +1270,7 @@ snapshots:
       react-compiler-runtime: 1.0.0(react@19.3.1)
       react-dom: 19.3.1(react@19.3.1)
 
-  '@platejs/docx-io@53.5.5(@platejs/docx@53.0.0(platejs@53.5.2(immer@10.2.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)(use-sync-external-store@1.4.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@platejs/markdown@53.5.3(platejs@53.5.2(immer@10.2.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)(use-sync-external-store@1.4.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(platejs@53.5.2(immer@10.2.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)(use-sync-external-store@1.4.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@platejs/docx-io@53.5.9(@platejs/docx@53.0.0(platejs@53.5.2(immer@10.2.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)(use-sync-external-store@1.4.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@platejs/markdown@53.5.3(platejs@53.5.2(immer@10.2.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)(use-sync-external-store@1.4.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(platejs@53.5.2(immer@10.2.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)(use-sync-external-store@1.4.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@platejs/docx': 53.0.0(platejs@53.5.2(immer@10.2.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)(use-sync-external-store@1.4.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@platejs/markdown': 53.5.3(platejs@53.5.2(immer@10.2.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)(use-sync-external-store@1.4.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
