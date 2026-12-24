@@ -35,8 +35,8 @@ jobs:
       # which only resolves in the browser; the Worker and everything it imports is checked.
       - name: Type-check the Worker
         run: pnpm run typecheck
-      - name: Tests
-        run: pnpm test
+      - name: Tests with coverage
+        run: node scripts/build.ts && pnpm exec vitest run --coverage
       - name: Bundle the Worker
         run: pnpm exec wrangler deploy --dry-run
 

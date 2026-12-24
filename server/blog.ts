@@ -166,7 +166,7 @@ export async function blogPost(slug: string): Promise<string | null> {
   const i = POSTS.findIndex((p) => p.slug === slug);
   if (i < 0) return null;
   const post = POSTS[i];
-  const md = MARKDOWN[slug];
+  const md = Object.hasOwn(MARKDOWN, slug) ? MARKDOWN[slug] : null;
   if (md == null) return null;
   const html = (await marked.parse(md, { gfm: true }))
     .replaceAll("<table>", '<div class="tw"><table>').replaceAll("</table>", "</table></div>");

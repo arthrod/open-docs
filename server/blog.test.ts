@@ -1,7 +1,7 @@
 import { readFile as read } from "node:fs/promises";
 import { test } from "vitest";
 import { assert, assertEquals } from "../scripts/assert.ts";
-const { blogIndex, postFooter, POSTS } = await import("./blog.ts");
+const { blogIndex, blogPost, postFooter, POSTS } = await import("./blog.ts");
 
 test("every post has a Markdown file, and the index links each one", async () => {
   const index = blogIndex();
@@ -56,4 +56,8 @@ test("the blog carries the site's burger menu and footer", () => {
   assert(index.includes('href="/#editors"'), "links go to the landing page's sections");
   assert(index.includes('aria-current="page">Blog'), "Blog is marked current");
   assert(index.includes('class="disclaimer"'), "the site's footer");
+});
+
+test("blog: a name every object has is not a post", async () => {
+  assertEquals(await blogPost("constructor"), null);
 });
