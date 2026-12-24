@@ -4,9 +4,8 @@
 // other editors and dictionaries). Nothing is unpacked ahead of time: an index of the entries
 // this site uses (path → [offset of the local header, compressed size, method]) is kept beside
 // the engine, and a file is read from the archive with one HTTP range request the first time it
-// is asked for, inflated, and kept in blob storage. The index is made with a range read of the
+// is asked for, inflated, and kept in R2. The index is made with a range read of the
 // archive's central directory (see editors/onlyoffice/README.md).
-import { blob } from "https://esm.town/v/std/blob/main.ts";
 
 export type ZipIndex = Record<string, [offset: number, compressed: number, method: number]>;
 export type RangeReader = (from: number, to: number) => Promise<Uint8Array>;
@@ -68,8 +67,14 @@ export function acceptsBrotli(acceptEncoding: string): boolean {
   return false;
 }
 
-/** One key per file: the name is escaped whole, so no two names meet. */
-export const zipBlobKey = (archive: string, name: string) => `od_zip2_${archive}_${encodeURIComponent(name)}`;
+/**
+ * What the browser accepts. Cloudflare rewrites Accept-Encoding before a Worker sees it and keeps
+ * the browser's own in `cf.clientAcceptEncoding`.
+ */
+export const clientEncodings = (req: Request): string =>
+  (req.cf?.clientAcceptEncoding as string | undefined) ?? req.headers.get("accept-encoding") ?? "";
+
+export const zipFileKey = (archive: string, name: string) => `zip/${archive}/${name}`;
 
 export type Archive = { key: string; url: string; index: ZipIndex };
 
@@ -77,7 +82,7 @@ export type Archive = { key: string; url: string; index: ZipIndex };
  * `file` from `archive`. When the archive carries a Brotli copy of the file (`<file>.br`, as
  * CryptPad's build does) and the browser accepts Brotli, that copy is sent as it is.
  */
-export async function serveZipEntry(archive: Archive, file: string, acceptEncoding: string): Promise<Response> {
+export async function serveZipEntry(archive: Archive, file: string, acceptEncoding: string, files: R2Bucket): Promise<Response> {
   const br = acceptsBrotli(acceptEncoding) && archive.index[`${file}.br`] ? `${file}.br` : undefined;
   const name = br ?? file;
   const entry = archive.index[name];
@@ -88,10 +93,12 @@ export async function serveZipEntry(archive: Archive, file: string, acceptEncodi
     "vary": "accept-encoding",
     ...(br ? { "content-encoding": "br" } : {}),
   };
-  const key = zipBlobKey(archive.key, name);
-  const stored = await blob.get(key).catch(() => undefined);
-  if (stored?.ok) return new Response(stored.body, { headers });
+  // "manual": the bytes are already Brotli, the runtime must not compress them again.
+  const init: ResponseInit = { headers, ...(br ? { encodeBody: "manual" as const } : {}) };
+  const key = zipFileKey(archive.key, name);
+  const stored = await files.get(key);
+  if (stored) return new Response(stored.body, init);
   const bytes = await entryBytes(remoteRange(archive.url), name, entry[0], entry[1], entry[2]);
-  await blob.set(key, bytes).catch((err) => console.warn("[open-docs] zip mirror store", name, err));
-  return new Response(bytes, { headers });
+  await files.put(key, bytes).catch((err) => console.warn("[open-docs] zip mirror store", name, err));
+  return new Response(bytes, init);
 }

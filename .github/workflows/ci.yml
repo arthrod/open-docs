@@ -1,7 +1,7 @@
 name: CI
 
 # Type-check the server entry point and run every test, with coverage, for the
-# three runtimes this repository has: Deno/TypeScript, the Python measurement
+# three runtimes this repository has: the Worker (TypeScript), the Python measurement
 # helpers, and the Rust wrapper around WordCraft (only when it changes: it
 # builds WordCraft).
 on:
@@ -20,22 +20,25 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  deno:
+  worker:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - uses: denoland/setup-deno@v2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
         with:
-          deno-version: v2.x
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       # The browser entry points (editors/*/main.ts) import by served path ("/lib/kit.ts"),
-      # which only resolves in the browser; the server entry and everything tested is checked.
-      - name: Type-check the server
-        run: deno check --allow-import index.ts
-      - name: Tests (type-checked) with coverage
-        run: deno test -A --coverage=cov lib/ server/ editors/
-      - name: Coverage
-        run: deno coverage cov
+      # which only resolves in the browser; the Worker and everything it imports is checked.
+      - name: Type-check the Worker
+        run: pnpm run typecheck
+      - name: Tests
+        run: pnpm test
+      - name: Bundle the Worker
+        run: pnpm exec wrangler deploy --dry-run
 
   python:
     runs-on: ubuntu-latest

@@ -1,0 +1,28 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "open-docs",
+	"main": "./index.ts",
+	"compatibility_date": "2026-12-24",
+	"compatibility_flags": ["nodejs_compat"],
+	// scripts/build.ts writes dist/ (the browser modules) and generated/ (WordCraft's page renderer).
+	"build": { "command": "node scripts/build.ts" },
+	"assets": { "directory": "./dist" },
+	// Blog posts are imported as text.
+	"rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+	"r2_buckets": [{ "binding": "FILES", "bucket_name": "open-docs-files" }],
+	"d1_databases": [
+		{ "binding": "DB", "database_name": "open-docs", "database_id": "0c6f4715-b5ee-4d71-acd3-1b0a111f3dc9", "migrations_dir": "migrations" },
+	],
+	// Per client address. namespace_id is account-wide: 3101, 2101 and 1001 belong to other Workers.
+	"ratelimits": [
+		{ "name": "AGENT_RATE_LIMITER", "namespace_id": "4101", "simple": { "limit": 6, "period": 60 } },
+		{ "name": "WRITE_RATE_LIMITER", "namespace_id": "4102", "simple": { "limit": 60, "period": 60 } },
+	],
+	// The assistant needs a secret: wrangler secret put OPENROUTER_API_KEY
+	// Bounds the synchronous page render behind /api/wordcraft/preview.
+	"limits": { "cpu_ms": 30000 },
+	"upload_source_maps": true,
+	"observability": { "enabled": true, "head_sampling_rate": 1 },
+	"workers_dev": true,
+	"preview_urls": true,
+}

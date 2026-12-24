@@ -5,7 +5,7 @@ export const FONT_SANS_URL =
 export const FONT_MONO_URL =
   "https://cdn.jsdelivr.net/npm/@fontsource-variable/roboto-mono@5.3.0/files/roboto-mono-latin-wght-normal.woff2";
 
-/** benchmarks.law v2 tokens. Pinned jsDelivr faces; Val Town cannot host the woff2 files. */
+/** benchmarks.law v2 tokens. Pinned jsDelivr faces. */
 export const DS_ROOT = `
 @font-face{font-family:"Libre Franklin";font-style:normal;font-weight:100 900;font-display:swap;src:url("${FONT_SANS_URL}") format("woff2")}
 @font-face{font-family:"Roboto Mono";font-style:normal;font-weight:100 700;font-display:swap;src:url("${FONT_MONO_URL}") format("woff2")}

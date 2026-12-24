@@ -13,9 +13,8 @@
  *   POST /api/metrics          one page-load measurement (startup/memory/bytes)
  *   GET  /api/metrics          per-editor medians, for the landing page
  */
-import type { Hono } from "npm:hono@4";
-import { bodyLimit } from "npm:hono@4/body-limit";
-import { serveFile } from "https://esm.town/v/std/utils/serve-file.ts";
+import type { Context, Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { editors, type Maker, vendorNote } from "./registry.ts";
 import { sampleDocx, sampleText, paragraphsToText } from "./sample.docx.ts";
 import { showcaseDocx } from "./showcase.docx.ts";
@@ -23,13 +22,13 @@ import { fixtureBytes, FIXTURES } from "./fixtures.ts";
 import { buildDocx, looksLikeZip, textFromDocx, textToParagraphs } from "./docx.ts";
 import { DOCX_PREVIEW_MAX_BYTES, renderDocxPages } from "../editors/wordcraft/render.ts";
 import { DOCX_IO_SRI, DOCX_IO_URL } from "../lib/plate-docx-pin.ts";
-import { AGENT_MODEL, runAgent } from "./agent.ts";
+import { runAgent } from "./agent.ts";
 import { recordMetric, summarizeMetrics } from "./metrics.ts";
 import { FONT_MONO_URL, FONT_SANS_URL, SHELL_CSS } from "./styles.ts";
 
 export interface EditorShell {
   slug: string;
-  /** Path (relative to val root) of the browser adapter module. */
+  /** Served path of the browser adapter module. */
   entry: string;
   /** Extra <head> html for the editor (stylesheets, classic CDN scripts…). */
   head?: string;
@@ -54,10 +53,10 @@ export interface EditorShell {
 export { REACT_IMPORTS } from "./react-imports.ts";
 import { REACT_IMPORTS } from "./react-imports.ts";
 
-export function registerEditor(app: Hono, opts: EditorShell) {
+type App = Hono<{ Bindings: Env }>;
+
+export function registerEditor(app: App, opts: EditorShell) {
   app.get(`/e/${opts.slug}`, (c) => c.html(shell(opts, c.req.query("embed") === "1")));
-  // The editor folder's own client modules + assets.
-  app.get(`/e/${opts.slug}/*`, (c) => serveFile(c.req.path));
 }
 
 const esc = (s: string) =>
@@ -225,7 +224,7 @@ ${panel}
       <div class="od-aside-head">
         <div>
           <h2><span class="sq" aria-hidden="true"></span> / Assistant</h2>
-          <span class="od-model">${esc(AGENT_MODEL)} · via Val Town</span>
+          <span class="od-model">free models · via OpenRouter</span>
         </div>
         <label class="od-auto" title="Apply edits as soon as the assistant proposes them (you can still undo)">
           <input type="checkbox" id="od-autoapply" checked /> Auto-apply
@@ -252,7 +251,6 @@ ${panel}
   </dialog>
   ${renameDialog}
   <input type="file" id="od-file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden />
-  <script src="https://esm.town/v/std/catch"></script>
   <!-- Adapter first (it registers synchronously), chrome second. -->
   <script type="module" src="${o.entry}"></script>
   <script type="module" src="/lib/ui.ts"></script>
@@ -263,7 +261,16 @@ ${panel}
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 /** Mount every shared API route onto the app. */
-export function mountShared(app: Hono) {
+export function mountShared(app: App) {
+  const limited = (limiter: "AGENT_RATE_LIMITER" | "WRITE_RATE_LIMITER") =>
+    async (c: Context<{ Bindings: Env }>, next: () => Promise<void>) => {
+      const { success } = await c.env[limiter].limit({ key: c.req.header("cf-connecting-ip") ?? "unknown" });
+      if (!success) return c.json({ error: "Too many requests. Wait a minute and try again." }, 429);
+      await next();
+    };
+  app.post("/api/*", limited("WRITE_RATE_LIMITER"));
+  app.post("/api/agent", limited("AGENT_RATE_LIMITER"));
+
   app.get("/api/sample.docx", () =>
     new Response(new Uint8Array(sampleDocx()), {
       headers: {
@@ -289,7 +296,6 @@ export function mountShared(app: Hono) {
       try {
         bytes = await fixtureBytes(f);
       } catch (err) {
-        // 4xx on purpose: Val Town's edge replaces 5xx bodies, which would hide why.
         return c.text(`could not load ${f.file}: ${(err as Error).message}`, 424);
       }
       return new Response(bytes as Uint8Array<ArrayBuffer>, {
@@ -333,7 +339,7 @@ export function mountShared(app: Hono) {
     }
   });
 
-  /** Browser error sink — see lib/report.ts. Shows up in the val's logs. */
+  /** Browser error sink — see lib/report.ts. Shows up in the Worker's logs. */
   app.post("/api/log", async (c) => {
     const b = await c.req.json().catch(() => ({} as Record<string, unknown>));
     const line = `[client:${b.slug}] ${b.kind}: ${b.msg} (${b.w}x${b.h})`;
@@ -347,12 +353,14 @@ export function mountShared(app: Hono) {
     if (!prompt || typeof prompt !== "string") {
       return c.json({ error: "prompt required" }, 400);
     }
+    if (!c.env.OPENROUTER_API_KEY) return c.json({ error: "The assistant is not set up on this server yet." }, 503);
     try {
       const result = await runAgent({
         slug: String(slug ?? "unknown"),
         document: String(document ?? ""),
         prompt,
         history: Array.isArray(history) ? history : undefined,
+        apiKey: c.env.OPENROUTER_API_KEY,
       });
       return c.json(result);
     } catch (err) {
@@ -367,11 +375,11 @@ export function mountShared(app: Hono) {
     if (!body || !editors.some((e) => e.slug === body.slug)) {
       return c.json({ error: "unknown editor" }, 400);
     }
-    await recordMetric(body, c.req.header("user-agent") ?? "");
+    await recordMetric(c.env.DB, body, c.req.header("user-agent") ?? "");
     return c.body(null, 204);
   });
 
-  app.get("/api/metrics", async (c) => c.json(await summarizeMetrics()));
+  app.get("/api/metrics", async (c) => c.json(await summarizeMetrics(c.env.DB)));
 
   const previewCache = new Map<string, { png: Uint8Array; count: number }>();
 
@@ -380,7 +388,7 @@ export function mountShared(app: Hono) {
     let hit = previewCache.get(key);
     if (!hit) {
       const docx = key === "showcase" ? showcaseDocx() : sampleDocx();
-      const pages = await renderDocxPages(docx, 1.0);
+      const pages = renderDocxPages(docx, 1.0);
       if (!pages.length) return c.json({ error: "rendered 0 pages" }, 500);
       hit = { png: pages[0], count: pages.length };
       previewCache.set(key, hit);
@@ -414,10 +422,10 @@ export function mountShared(app: Hono) {
     }
     let pages: Uint8Array[];
     try {
-      pages = await renderDocxPages(bytes, 1.0);
+      pages = renderDocxPages(bytes, 1.0);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      return c.json({ error: msg }, msg.includes("timed out") ? 504 : 500);
+      return c.json({ error: msg }, 500);
     }
     if (!pages.length) return c.json({ error: "rendered 0 pages" }, 500);
     return new Response(pages[0].slice(), {

@@ -131,10 +131,9 @@ export const SITE_FOOT_CSS = `.site-foot { background: var(--ink); color: var(--
 export function siteFoot(): string {
   return `<footer class="site-foot"><div class="wrap">
   <div class="foot-top">
-    <span class="c">© MMXXVI open-docs · Built on Val Town</span>
+    <span class="c">© MMXXVI open-docs · Built on Cloudflare Workers</span>
     <div class="foot-social">
       <a href="/source" target="_blank" rel="noopener">Source</a>
-      <a href="https://val.town">Val Town</a>
     </div>
   </div>
   <p class="disclaimer"><strong>Method.</strong> Each editor keeps its own license. SuperDoc is AGPL-3.0: check that license before you ship it in a closed product. Figures are medians of recent visits in visitors' browsers. A missing cell means that reading was not taken, not that the cost was zero. <strong>Independent.</strong> open-docs is not affiliated with the editors or viewers it runs.</p>

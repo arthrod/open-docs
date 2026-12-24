@@ -1,5 +1,5 @@
 /**
- * Ship browser errors to the server so they land in the val's logs.
+ * Ship browser errors to the server so they land in the Worker's logs.
  *
  * Loaded as a CLASSIC script at the very top of <head>, so it is listening
  * before any stylesheet, module, or CDN import can fail. No imports/exports on
