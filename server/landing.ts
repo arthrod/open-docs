@@ -91,7 +91,6 @@ export function landingPage(all: EditorMeta[]): string {
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 <link rel="preload" href="${FONT_SANS_URL}" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="${FONT_MONO_URL}" as="font" type="font/woff2" crossorigin />
-<script src="https://esm.town/v/std/catch"></script>
 <style>
 ${DS_ROOT}
 ${WORDMARK_CSS}
@@ -255,7 +254,7 @@ ${siteNav("editors", "")}
   <p class="eyebrow">Browser bench<span class="sep">·</span>.docx import and export<span class="sep">·</span>MMXXVI</p>
   <h1>Open-source Word editors, measured against <span class="mark">the bytes they load</span>.</h1>
   <p class="lede">Each editor opens on a blank page, imports and exports a real .docx, and has an assistant
-  (Val Town's OpenAI integration) that edits the document you have open. Every visit records startup time,
+  (free models through OpenRouter) that edits the document you have open. Every visit records startup time,
   JS heap and download size. The comparison is that measurement, not the README.</p>
   <div class="cta-row">
     <a class="btn btn-primary" href="/e/${editors[0]?.slug ?? ""}">Open an editor <span class="arr">→</span></a>

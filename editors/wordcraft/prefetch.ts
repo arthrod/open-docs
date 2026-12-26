@@ -35,7 +35,7 @@ export function prefetchWordcraft(): void {
   prefetched = true;
   for (const rel of [WORDCRAFT_GLUE, WORDCRAFT_SNIPPET, WORDCRAFT_WASM]) {
     const url = new URL(WORDCRAFT_BASE + rel, window.location.origin).href;
-    void cachedFetch(url, { credentials: "same-origin" }).then((r) => r.arrayBuffer()).catch(() => {});
+    void cachedFetch(url).then((r) => r.arrayBuffer()).catch(() => {});
   }
 }
 

@@ -7,7 +7,7 @@
  * the document text); `textToDocx` is the shared writer used when an editor
  * can't export DOCX itself.
  */
-import { zipSync, unzipSync, strToU8, strFromU8 } from "npm:fflate@0.8.2";
+import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
 
 export { zipSync, unzipSync, strToU8, strFromU8 };
 

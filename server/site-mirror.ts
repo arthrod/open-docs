@@ -2,20 +2,21 @@
 //
 // For an engine whose browser application is published only as a website (not on npm, not as a
 // release archive). Each file is fetched from that site the first time it is asked for and kept
-// in blob storage under the snapshot's name, so later visits, and every measurement, get the
+// in R2 under the snapshot's name, so later visits, and every measurement, get the
 // same bytes even after the site changes. A new snapshot is a new name here.
-import { blob } from "https://esm.town/v/std/blob/main.ts";
 
 /** site → its address and the snapshot this site serves. */
-export const MIRRORS: Record<string, { origin: string; snapshot: string; page?: (file: string, html: string, here: string) => string; script?: (file: string, js: string) => string }> = {
+export const MIRRORS: Record<string, { origin: string; snapshot: string; frozen?: boolean; page?: (file: string, html: string, here: string) => string; script?: (file: string, js: string) => string }> = {
   // OpenDoc's editor application (Apache-2.0): https://github.com/CasualOffice/opendoc
-  // Its page loads about 350 separate modules, more requests than this host allows one visitor
-  // at once. So only the page itself and the built engine (pkg/, which is not in the repository)
+  // Its page loads about 350 separate modules, more than the site's first host allowed one
+  // visitor at once. So only the page itself and the built engine (pkg/, which is not in the repository)
   // come from here; the page's other files come from jsDelivr's copy of the repository at the
   // commit the page was built from, and an import map sends pkg/ back to this origin.
   opendoc: {
     origin: "https://opendoc.casualoffice.org",
     snapshot: "2026-11-05",
+    // The site has published newer builds since; the snapshot was put in R2 by scripts/seed-r2.ts.
+    frozen: true,
     page: (file, html, here) =>
       file !== "editor.html" ? html : html
         // First in <head>: the page's own import map and links resolve against it.
@@ -55,7 +56,7 @@ for (const name of TRIAL_DEMOS) {
     page: (file, html) =>
       file !== "index.html" ? html : html.replace(/<head[^>]*>/i, (head) => `${head}${DEMO_HOOK}`)
         // The rewritten script gets an address of its own: the first one is kept by browsers and
-        // by this platform's edge for a year.
+        // by the edge of the site's first host for a year.
         .replace(/(src="\.\/assets\/[^"?]+\.js)"/, (m, src) => name === "docs-plus" ? `${src}?pictures=2"` : m),
     ...(name === "docs-plus" ? { script: (_file: string, js: string) => docsPlusKeepPictures(js) } : {}),
   };
@@ -70,8 +71,6 @@ export function mirrorTarget(path: string): { site: string; file: string; upstre
     if (!path.startsWith(base)) continue;
     const file = path.slice(base.length);
     if (!/^[A-Za-z0-9_][A-Za-z0-9._-]*(\/[A-Za-z0-9_][A-Za-z0-9._-]*)*$/.test(file)) return null;
-    // The storage key writes "/" as "__", so a name with "__" could be handed another file's bytes.
-    if (file.includes("__")) return null;
     return { site, file, upstream: `${m.origin}/${file}` };
   }
   return null;
@@ -99,12 +98,12 @@ const SISTER = /^https:\/\/viewers\.benchmarks\.law(\/[a-z0-9]{1,16})?$/;
 export const pageOrigin = (own: string, claimed: string | undefined) =>
   claimed && SISTER.test(claimed) ? claimed : own;
 
-export async function serveMirror(path: string, here: string): Promise<Response> {
+export async function serveMirror(path: string, here: string, files: R2Bucket): Promise<Response> {
   const t = mirrorTarget(path);
   if (!t) return new Response("not a mirrored file", { status: 404 });
-  const key = `od_mirror_${t.site}_${MIRRORS[t.site].snapshot}_${t.file.replaceAll("/", "__")}`;
+  const key = `mirror/${t.site}/${MIRRORS[t.site].snapshot}/${t.file}`;
   const type = TYPES[t.file.split(".").pop()!.toLowerCase()] ?? "application/octet-stream";
-  // A page is rewritten here, so it is kept only briefly: this platform's edge kept an early,
+  // A page is rewritten here, so it is kept only briefly: the first host's edge kept an early,
   // unrewritten copy for a year under "immutable" (2026-11-18). Other files never change.
   const headers = {
     "content-type": type,
@@ -114,7 +113,7 @@ export async function serveMirror(path: string, here: string): Promise<Response>
       ? "public, max-age=300"
       : "public, max-age=31536000, immutable",
   };
-  const stored = await blob.get(key).catch(() => undefined);
+  const stored = await files.get(key);
   const page = MIRRORS[t.site].page;
   const script = MIRRORS[t.site].script;
   const shaped = (bytes: Uint8Array): Uint8Array<ArrayBuffer> =>
@@ -123,12 +122,15 @@ export async function serveMirror(path: string, here: string): Promise<Response>
       : script && type.startsWith("text/javascript")
       ? new TextEncoder().encode(script(t.file, new TextDecoder().decode(bytes)))
       : new Uint8Array(bytes);
-  if (stored?.ok) {
-    return new Response(page ? shaped(new Uint8Array(await stored.arrayBuffer())) : stored.body, { headers });
+  const rewritten = (page && type.startsWith("text/html")) || (script && type.startsWith("text/javascript"));
+  if (stored) {
+    return new Response(rewritten ? shaped(new Uint8Array(await stored.arrayBuffer())) : stored.body, { headers });
   }
+  // The site behind this snapshot has moved on: what is not stored is gone, not newer.
+  if (MIRRORS[t.site].frozen) return new Response("not in the snapshot", { status: 404 });
   const res = await fetch(t.upstream);
   if (!res.ok) return new Response(`upstream ${res.status}`, { status: res.status === 404 ? 404 : 502 });
   const bytes = new Uint8Array(await res.arrayBuffer());
-  await blob.set(key, bytes).catch((err) => console.warn("[open-docs] mirror store", t.file, err));
+  await files.put(key, bytes).catch((err) => console.warn("[open-docs] mirror store", t.file, err));
   return new Response(shaped(bytes), { headers });
 }

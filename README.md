@@ -1,7 +1,7 @@
 # open-docs
 
-[![Live on Val Town](https://img.shields.io/badge/live-editors.benchmarks.law-2557d6)](https://editors.benchmarks.law)
-[![Val Town](https://img.shields.io/badge/runs%20on-Val%20Town-111)](https://www.val.town/x/arthrod/open-docs)
+[![Live](https://img.shields.io/badge/live-editors.benchmarks.law-2557d6)](https://editors.benchmarks.law)
+[![Cloudflare Workers](https://img.shields.io/badge/runs%20on-Cloudflare%20Workers-111)](wrangler.jsonc)
 [![Release](https://img.shields.io/github/v/tag/arthrod/open-docs?label=release)](https://github.com/arthrod/open-docs/tags)
 [![Editors](https://img.shields.io/badge/editors-17-informational)](#the-editors)
 
@@ -152,7 +152,7 @@ whose fonts run a little wide or narrow still lands on ten pages per chapter.
 An engine that reports another total (see the table below) is breaking pages
 differently, not reading a different file.
 
-The redline and the 500-page file are too large for a Val file (val files are
+The redline and the 500-page file were too large for a file on the first host (its files were
 text), so they live in the Hugging Face dataset
 [`arthrod/open-docs-fixtures`](https://huggingface.co/datasets/arthrod/open-docs-fixtures).
 [`server/fixtures.ts`](server/fixtures.ts) fetches them at a pinned dataset
@@ -603,12 +603,15 @@ Measured 2026-11-21: Lighthouse 13.6.0 run on a MacBook Pro (Apple M4 Pro, 12 co
 
 ## The assistant
 
-[`server/agent.ts`](server/agent.ts) uses Val Town's OpenAI integration
-(`std/openai`, no key to configure) with **`gpt-5.6-luna`**. The model sees the
-open document as markdown plus the last 8 chat turns, and has one tool,
-`edit_document({markdown, summary})`, which returns the complete new document.
-It is a reasoning model and the proxy rejects function tools unless
-`reasoning_effort` is `"none"`, so `complete()` always sends that.
+[`server/agent.ts`](server/agent.ts) asks OpenRouter's free models router
+(**`openrouter/free`**), which picks a free model for each request; the reply names
+the one that answered. The model sees the whole open document as markdown plus the
+last 8 chat turns, and has one tool, `edit_document({markdown, summary})`, which
+returns the complete new document. A document too long for the router's 200,000
+tokens goes to free models that take about 1 million. Requests go only to providers
+that do not keep or train on what they are sent (`data_collection: "deny"`). An
+answer cut off by a model's output limit changes nothing in the document. Free
+models have a daily allowance: when it is used up the assistant says so.
 
 The browser hands the markdown to the editor's `applyMarkdown`, and reads the
 document back with `getMarkdown` for the next turn. The mapping the bench asks
@@ -860,13 +863,15 @@ Three things to know before comparing rows of that table (looked at 2026-11-20):
 ## How it fits together
 
 ```
-index.ts                  Hono app: editor routes, /editors/* /lib/* (served + transpiled),
-                          /api/svg-raw/*, /vendor/wordcraft/<v>/*, /vendor/npm/*
+index.ts                  Hono app, the Worker: editor routes, /api/svg-raw/*, /vendor/wordcraft/<v>/*, /vendor/npm/*
 server/npm-vendor.ts      allowlisted npm package versions proxied from jsDelivr
+scripts/build.ts          /editors/* and /lib/* turned into JavaScript for the browser (static assets)
+scripts/seed-r2.ts        puts the engine files that cannot be fetched on demand into R2
+migrations/               the D1 database
 server/router.ts          shared shell (top bar, stage, assistant) + /api/{sample,blank}.docx,
                           import, agent, metrics, log
-server/agent.ts           the assistant (std/openai, gpt-5.6-luna)
-server/metrics.ts         sqlite storage + medians
+server/agent.ts           the assistant (OpenRouter's free models)
+server/metrics.ts         D1 storage + medians
 server/landing.ts         the comparison page
 lib/boot.ts, lib/ui.ts    window.od kit + all shell behaviour
 lib/metrics.ts            in-browser measurement
@@ -930,12 +935,11 @@ are in each editor's `assets.ts` / `shell.ts`, with the reasoning in comments:
   to 8.0.0 on esm.sh. [`server/npm-vendor.ts`](server/npm-vendor.ts) accepts
   only allowlisted package/version pairs and plain file paths; other versions,
   packages, encoded paths and dot segments return 404.
-- **WordCraft**: val files are text-only and nothing mirrors release assets with
-  CORS, so `/vendor/wordcraft/0.18.1/*` installs itself on first request:
-  it downloads the pinned release zip from GitHub, checks its SHA-256, stores
-  the three runtime files gzipped in the val's blob storage, and from then on
-  streams them with `content-encoding: gzip` (22 MB on the wire for a 60 MB
-  wasm) and immutable caching. See [`editors/wordcraft/assets.ts`](editors/wordcraft/assets.ts).
+- **WordCraft**: nothing mirrors release assets with CORS, and its 60 MB wasm is over the
+  size a Workers static asset may have. `scripts/seed-r2.ts` downloads the pinned release
+  zip, checks its SHA-256 and stores the three runtime files gzipped in R2;
+  `/vendor/wordcraft/0.18.1/*` streams them with `content-encoding: gzip` (22 MB on the wire)
+  and immutable caching. See [`editors/wordcraft/assets.ts`](editors/wordcraft/assets.ts).
 
 - **Docxodus**: its .NET runtime sits beside the bundle (`dist/wasm/_framework/`) and is found
   through `import.meta.url`. esm.sh repackages the JavaScript and not that folder, so the
@@ -960,12 +964,12 @@ are in each editor's `assets.ts` / `shell.ts`, with the reasoning in comments:
   commit.
 - **OnlyOffice (CryptPad build)**: distributed as one 608 MB archive. Nothing is unpacked:
   [`server/zip-mirror.ts`](server/zip-mirror.ts) reads each file the editor asks for with one
-  HTTP range request, inflates it and keeps it in blob storage. See
+  HTTP range request, inflates it and keeps it in R2. See
   [`editors/onlyoffice/README.md`](editors/onlyoffice/README.md).
 
 - **GenOffice, office-open, Fidus Writer, docs.plus**: the trial's demo builds are
   mirrored by `server/site-mirror.ts` under `/vendor/<slug>/et-v0.11.1/`.
-  Files are fetched on first request and retained in blob storage for that snapshot.
+  Files are fetched on first request and retained in R2 for that snapshot.
   The mirror adds a fetch override for `document.docx`; `lib/demo-frame.ts` supplies
   the open document from the parent page and captures the demo's Download Blob.
   Opens and exports share a queue so navigation cannot replace an exporting frame.
@@ -1009,8 +1013,9 @@ for their capabilities and the demo builds' limits.
 ## Tests
 
 ```sh
-deno check --allow-import index.ts
-deno test -A lib/ server/ editors/
+pnpm install
+pnpm run typecheck                                     # the Worker
+pnpm test
 uv run --with pytest pytest scripts/tests              # the measurement scripts' logic (scripts/measure_lib.py)
 ```
 
@@ -1020,11 +1025,15 @@ when `tools/wordcraft-render` changes. The browser entry points (`editors/*/main
 
 ## Development
 
-There's no build. Edit a file, `vt push`, refresh. The git repository is
-<https://github.com/arthrod/open-docs>; the val is the deployment.
+A Cloudflare Worker with static assets, an R2 bucket (engine files) and a D1 database
+(measurements); [`wrangler.jsonc`](wrangler.jsonc) names them.
 
 ```bash
-vt push                                         # deploy
+pnpm dev                                        # http://localhost:8787
+pnpm exec wrangler d1 migrations apply open-docs --local     # once, for pnpm dev
+node scripts/seed-r2.ts --local wordcraft                    # once, for WordCraft in pnpm dev
+pnpm exec wrangler secret put OPENROUTER_API_KEY             # the assistant's key
+pnpm run deploy                                 # type-check, test, deploy
 curl -s https://editors.benchmarks.law/api/metrics | jq                     # current medians
 curl -s -X POST https://editors.benchmarks.law/api/agent -H 'content-type: application/json' \
   -d '{"slug":"folio","document":"","prompt":"Write a two-line memo","history":[]}'
@@ -1037,7 +1046,7 @@ Append `?debug` to the SuperDoc page to log every worker message.
 Each editor keeps its own license: MIT for canvas-editor, Docxodus, Plate,
 docen, react-docx, office-open and docs.plus; Apache-2.0 for folio,
 docx-editor.dev, Univer, OpenDoc, BetterOffice and GenOffice; Apache-2.0 / MIT for WordCraft; **AGPL-3.0 for SuperDoc and for
-OnlyOffice (CryptPad build), and Fidus Writer**. AGPL is fine for this public val but is a real
+OnlyOffice (CryptPad build), and Fidus Writer**. AGPL is fine for this public site but is a real
 constraint for a closed product. OnlyOffice's two parts are served unmodified
 out of CryptPad's release archives, and their source is those repositories at
 tag `v9.3.2+3` ([`editors/onlyoffice/README.md`](editors/onlyoffice/README.md)). The four viewers are proprietary. Microsoft's

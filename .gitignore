@@ -10,3 +10,8 @@ __pycache__/
 cov/
 .ruff_cache/
 .local-state/blobs/
+dist/
+generated/
+.wrangler/
+.dev.vars*
+coverage/

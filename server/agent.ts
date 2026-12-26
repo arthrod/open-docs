@@ -1,18 +1,31 @@
 /**
  * The document agent, server-side.
  *
- * Same shape as Val Town's "roll your own agent" template: a chat-completions
- * loop with tool calls, through `std/openai` (Val Town's OpenAI proxy — the
- * val's own token, nothing to configure). The only tool edits the document the
- * user has open, so the model can act on that document and nothing else.
+ * A chat-completions loop with tool calls, through OpenRouter's free models. The
+ * only tool edits the document the user has open, so the model can act on that
+ * document and nothing else.
  *
  * The browser sends the document as markdown and applies the returned edit
  * through the editor's own API (see lib/ui.ts → adapter.applyMarkdown).
  */
-import { OpenAI } from "https://esm.town/v/std/openai";
+const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 
-/** What we ask the proxy for. It may route to a newer model; we report what answered. */
-export const AGENT_MODEL = "gpt-5.6-luna";
+/** OpenRouter's router over its free models; the reply names the one that answered. */
+export const AGENT_MODEL = "openrouter/free";
+/** What that router takes, in tokens: the document read and the new one written. */
+const ROUTER_CONTEXT_TOKENS = 200_000;
+/** Free models that take 1,048,576 and 1,000,000 tokens, tried in order for a longer document. */
+const LONG_MODELS = ["z-ai/glm-5.3:free", "nvidia/nemotron-3-ultra-550b-a55b:free"];
+/** About four characters to a token (English). */
+const tokens = (text: string) => Math.ceil(text.length / 4);
+
+/**
+ * Which models to ask. The whole document always goes to the model, and an edit returns the whole
+ * document, so it is counted twice, with room left for the instructions, the chat and reasoning.
+ */
+export function modelsFor(document: string): { model: string } | { models: string[] } {
+  return tokens(document) * 2 + 40_000 <= ROUTER_CONTEXT_TOKENS ? { model: AGENT_MODEL } : { models: LONG_MODELS };
+}
 
 const SYSTEM = `You are the writing assistant built into a word processor.
 
@@ -71,19 +84,39 @@ export interface AgentResult {
 
 type Msg = Record<string, unknown>;
 
-/**
- * One completion. gpt-5.6-luna is a reasoning model, and Val Town's proxy
- * rejects function tools unless reasoning is off ("Function tools with
- * reasoning_effort are not supported…"), so ask for that up front.
- */
-async function complete(openai: OpenAI, messages: Msg[]) {
-  return await openai.chat.completions.create({
-    model: AGENT_MODEL,
-    messages,
-    tools: TOOLS,
-    tool_choice: "auto",
-    reasoning_effort: "none",
-  } as any);
+interface Completion {
+  model?: string;
+  error?: { message?: string; code?: number };
+  choices?: Array<{
+    finish_reason?: string;
+    message: {
+      content?: string | null;
+      tool_calls?: Array<{ id: string; function?: { name?: string; arguments: string } }>;
+    };
+  }>;
+}
+
+async function complete(apiKey: string, models: ReturnType<typeof modelsFor>, messages: Msg[], fetcher: typeof fetch) {
+  const res = await fetcher(ENDPOINT, {
+    method: "POST",
+    headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json", "x-title": "open-docs" },
+    body: JSON.stringify({
+      ...models,
+      messages,
+      tools: TOOLS,
+      tool_choice: "auto",
+      // Visitors open their own documents here: only providers that do not keep or train on them.
+      provider: { data_collection: "deny" },
+    }),
+  });
+  const body = await res.json<Completion>().catch((): Completion => ({}));
+  const status = res.ok ? body.error?.code : res.status;
+  if (status === 429) throw new Error("the free models are at their limit right now. Try again later.");
+  const choice = body.choices?.[0];
+  if (!res.ok || body.error || !choice) {
+    throw new Error(`the model service answered ${status ?? res.status}${body.error?.message ? `: ${body.error.message}` : ""}`);
+  }
+  return { model: body.model, choice };
 }
 
 export async function runAgent(opts: {
@@ -91,13 +124,15 @@ export async function runAgent(opts: {
   document: string;
   prompt: string;
   history?: Array<{ role: "user" | "assistant"; content: string }>;
+  apiKey: string;
+  fetcher?: typeof fetch;
 }): Promise<AgentResult> {
-  const openai = new OpenAI();
   const history = (opts.history ?? [])
     .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .slice(-8)
     .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
-  const doc = opts.document.trim() ? opts.document.slice(0, 60_000) : "(the document is empty)";
+  const doc = opts.document.trim() ? opts.document : "(the document is empty)";
+  const models = modelsFor(doc);
   const messages: Msg[] = [
     { role: "system", content: SYSTEM },
     ...history,
@@ -109,17 +144,21 @@ export async function runAgent(opts: {
 
   let model: string | undefined;
   for (let turn = 0; turn < 3; turn++) {
-    const res = await complete(openai, messages);
-    model = (res as any).model ?? model;
-    const msg = res.choices[0].message as any;
-    messages.push(msg);
+    const res = await complete(opts.apiKey, models, messages, opts.fetcher ?? fetch);
+    model = res.model ?? model;
+    // Cut off by the model's output limit: applying it would delete the rest of the document.
+    if (res.choice.finish_reason === "length") {
+      return { reply: "The model ran out of room before it finished, so I changed nothing. Try a smaller change.", model };
+    }
+    const msg = res.choice.message;
+    messages.push({ role: "assistant", ...msg });
 
-    const call = msg.tool_calls?.find((c: any) => c.function?.name === "edit_document");
+    const call = msg.tool_calls?.find((c) => c.function?.name === "edit_document");
     if (!call) return { reply: msg.content?.trim() || "(no response)", model };
 
     let args: { markdown?: string; summary?: string } = {};
     try {
-      args = JSON.parse(call.function.arguments);
+      args = JSON.parse(call.function!.arguments);
     } catch {
       messages.push({
         role: "tool",
