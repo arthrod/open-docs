@@ -1,6 +1,6 @@
 # plate-docx-io (browser bundle)
 
-Plate's own `.docx` export and import, `@platejs/docx-io@53.5.5`, unchanged,
+Plate's own `.docx` export and import, `@platejs/docx-io@53.5.11`, unchanged,
 as one browser module. open-docs uses it for Plate's **Export .docx** and as the
 markdown → `.docx` converter for engines that cannot import markdown themselves
 through `lib/plate-docx.ts`: markdown → Plate (`@platejs/markdown`) →

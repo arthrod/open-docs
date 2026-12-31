@@ -399,7 +399,7 @@ The published sample figures are taken on a Hugging Face Jobs machine (Linux, no
 32 GB) by
 [`scripts/hf_job.sh`](scripts/hf_job.sh), because a timing taken on a laptop that is doing other
 work is slower than the engine, and anyone can rent the same machine. Every run records the load
-average and the Chrome version, so the dated file shows both. That load average and core count
+average, and the Chrome version once the page has opened, so a run that failed early can lack it. That load average and core count
 are the shared host's (64 cores), not ours: a run waits until the load is under a limit
 (`MAX_LOAD`, 100 for this pass), it was between 22 and 76 during these runs, and how much of
 that slowed our Chrome cannot be told from inside the job.
@@ -411,8 +411,8 @@ results collected so far and exits with status 4; the job exits with status 3.
 These checks are in the editor sample collector; the viewer commands run a
 separate repository’s scripts.
 
-Chrome runs headed under Xvfb and draws in software. Read the figures as that machine's; what
-carries to another machine is the order between engines, not the seconds. The
+Chrome runs headed under Xvfb and draws in software. Read the figures as that machine's:
+neither the seconds nor the order between engines is certain to be the same on another. The
 [Measure workflow](.github/workflows/measure.yml) (push a branch named `measure/<anything>`)
 still takes the same figures on a GitHub-hosted macOS runner, where the files before 2026-11-18
 come from.
