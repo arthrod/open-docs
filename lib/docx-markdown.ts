@@ -13,7 +13,7 @@
  * Heading depth is read from the document's styles (`Heading 3` is `###`),
  * never inferred from numbering text.
  */
-import { strFromU8, unzipSync } from "https://esm.sh/fflate@0.8.2?target=es2022";
+import { strFromU8, unzipSync } from "https://esm.sh/fflate@0.8.3?target=es2022";
 import { advanceList, type Block, blocksToMarkdown, type ListState, type Run, tableToMarkdown } from "./markdown.ts";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";

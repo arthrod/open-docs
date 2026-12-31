@@ -19,7 +19,7 @@
  * It works on the XML text with a tag scanner rather than a DOM, so it runs
  * the same in the browser and in `deno test`.
  */
-import { strFromU8, strToU8, unzipSync, zipSync } from "https://esm.sh/fflate@0.8.2?target=es2022";
+import { strFromU8, strToU8, unzipSync, zipSync } from "https://esm.sh/fflate@0.8.3?target=es2022";
 
 /** Word's default colour for a first reviewer's changes. */
 const RED = "C00000";

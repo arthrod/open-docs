@@ -2,3 +2,6 @@ allowBuilds:
   esbuild: true
   sharp: true
   workerd: true
+overrides:
+  # miniflare (wrangler) pins an older ws; patched in 8.23.2.
+  "ws@>=8.0.0 <8.23.2": 8.23.4

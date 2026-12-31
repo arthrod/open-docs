@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import { assertEquals } from "../scripts/assert.ts";
-import { strToU8, zipSync } from "https://esm.sh/fflate@0.8.2?target=es2022";
+import { strToU8, zipSync } from "https://esm.sh/fflate@0.8.3?target=es2022";
 import { JSDOM } from "jsdom";
 
 // The reader runs in the browser; jsdom stands in for its namespaced XML DOMParser.

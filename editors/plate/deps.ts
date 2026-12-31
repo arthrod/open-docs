@@ -26,7 +26,7 @@ export const MEDIA_CORE = `https://esm.sh/@platejs/media@53.1.4${Q}`;
 /** Pictures (ImagePlugin). */
 export const MEDIA = `https://esm.sh/@platejs/media@53.1.4/react${Q}`;
 /** Reads word/document.xml for picture sizes (mammoth drops them). */
-export const FFLATE = "https://esm.sh/fflate@0.8.2?target=es2022";
+export const FFLATE = "https://esm.sh/fflate@0.8.3?target=es2022";
 /** Plate's own markdown ⇄ nodes (remark under the hood). */
 export const MARKDOWN = `https://esm.sh/@platejs/markdown@53.5.3${Q}`;
 export const REMARK_GFM = "https://esm.sh/remark-gfm@4.0.1?target=es2022";
