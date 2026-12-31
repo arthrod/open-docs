@@ -108,7 +108,20 @@ has no figures of its own.
 - [x] 5.10 On viewers.benchmarks.law: all four have a browser page there (it reads this registry), and office-open, Fidus Writer and docs.plus a server route built 2026-11-21; GenOffice needs a browser. This line first said "not built", written before the routes were
 - [x] 5.11 The docs.plus demo dropped pictures that are not in the trial's test file (found by an outside review). Fixed 2026-11-22: the mirror replaces the demo's refusing statement, and the rich sample's picture shows and is in the export
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:62fcdf08663fceb7d6bc655174664ab499971e710028c1f0bda8ce70573056e6 -->
+
+## 6. Viewer cutover
+
+Complete these prerequisites before retiring the Val Town endpoints.
+
+- [ ] In [open-docs-viewer](https://github.com/arthrod/open-docs-viewer), switch registry discovery and shell loading to `/api/registry.json` and `/api/shells/<slug>` on `editors.benchmarks.law`. Update the viewer's README and `main.http.ts` comments when its imports change.
+- [ ] Record the deployed viewer revision and verify on `viewers.benchmarks.law` that the engine list and viewer pages load through the Worker endpoints without the Val Town registry or shell imports.
+
 ## Log
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 | Date | Part | What changed |
 | --- | --- | --- |

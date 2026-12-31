@@ -1,4 +1,4 @@
-import { test } from "vitest";
+import { expect, test } from "vitest";
 import { assertEquals } from "../scripts/assert.ts";
 import { strFromU8, strToU8, unzipSync, zipSync } from "https://esm.sh/fflate@0.8.2?target=es2022";
 import { flattenRevisions, hasRevisions, revisionsAsFormatting } from "./revisions.ts";
@@ -74,8 +74,9 @@ test("a package with revisions is rewritten in document.xml only; other parts ke
 test("a run's own underline or colour written as an open/close pair is replaced too", () => {
   const xml = `<w:p><w:ins w:id="1" w:author="A"><w:r><w:rPr><w:u w:val="double"></w:u><w:color w:val="00FF00"></w:color><w:b/></w:rPr><w:t>new</w:t></w:r></w:ins></w:p>`;
   const out = flattenRevisions(xml);
-  if (out.includes("double") || out.includes("00FF00")) throw new Error(out);
-  if ((out.match(/<w:u /g) ?? []).length !== 1 || !out.includes("<w:b/>")) throw new Error(out);
+  expect(out).not.toMatch(/double|00FF00/);
+  expect(out.match(/<w:u /g) ?? []).toHaveLength(1);
+  expect(out).toContain("<w:b/>");
 });
 
 test("a revision tag written with a newline or tab after its name is still a revision", () => {

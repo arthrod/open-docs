@@ -1,5 +1,5 @@
 import { readFile as read } from "node:fs/promises";
-import { test } from "vitest";
+import { expect, test } from "vitest";
 import { assert, assertEquals } from "../scripts/assert.ts";
 const { blogIndex, blogPost, postFooter, POSTS } = await import("./blog.ts");
 
@@ -56,6 +56,13 @@ test("the blog carries the site's burger menu and footer", () => {
   assert(index.includes('href="/#editors"'), "links go to the landing page's sections");
   assert(index.includes('aria-current="page">Blog'), "Blog is marked current");
   assert(index.includes('class="disclaimer"'), "the site's footer");
+});
+
+test("blog: published posts point to their canonical URLs", async () => {
+  for (const slug of ORDER) {
+    const html = await blogPost(slug);
+    expect(html).toContain(`<link rel="canonical" href="https://editors.benchmarks.law/blog/${slug}">`);
+  }
 });
 
 test("blog: a name every object has is not a post", async () => {

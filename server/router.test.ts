@@ -1,4 +1,4 @@
-import { test } from "vitest";
+import { expect, test } from "vitest";
 import { assertEquals } from "../scripts/assert.ts";
 import { Hono } from "hono";
 import type { EditorShell } from "./router.ts";
@@ -164,15 +164,9 @@ test("menu offers the redline and 500-page samples, and their routes exist", asy
   const { FIXTURES, fixtureBytes } = await import("./fixtures.ts");
   const html = await get("/e/plate");
   for (const f of FIXTURES) {
-    if (!html.includes(`data-file="${f.file}"`)) throw new Error(`no menu item for ${f.file}`);
+    expect(html, `no menu item for ${f.file}`).toContain(`data-file="${f.file}"`);
   }
   // A fixture whose bytes do not match the pinned hash is refused, not served.
   const wrong = () => Promise.resolve(new Response(new Uint8Array([0x50, 0x4b, 1, 2])));
-  let refused = false;
-  try {
-    await fixtureBytes(FIXTURES[0], wrong as typeof fetch);
-  } catch (e) {
-    refused = /SHA-256/.test((e as Error).message);
-  }
-  if (!refused) throw new Error("a fixture with the wrong hash was accepted");
+  await expect(fixtureBytes(FIXTURES[0], wrong)).rejects.toThrow(/SHA-256/);
 });
