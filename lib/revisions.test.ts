@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { assertEquals } from "../scripts/assert.ts";
-import { strFromU8, strToU8, unzipSync, zipSync } from "https://esm.sh/fflate@0.8.2?target=es2022";
+import { strFromU8, strToU8, unzipSync, zipSync } from "https://esm.sh/fflate@0.8.3?target=es2022";
 import { flattenRevisions, hasRevisions, revisionsAsFormatting } from "./revisions.ts";
 
 const text = (xml: string) => [...xml.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((m) => m[1]).join("");

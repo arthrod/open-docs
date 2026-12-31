@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import { assertEquals } from "../scripts/assert.ts";
 import { entryBytes } from "./zip-mirror.ts";
-import { strToU8, zipSync } from "https://esm.sh/fflate@0.8.2?target=es2022";
+import { strToU8, zipSync } from "https://esm.sh/fflate@0.8.3?target=es2022";
 
 /** A zip in memory, read through the same range interface a remote one is read through. */
 function archive(files: Record<string, Uint8Array>, level: 0 | 6) {

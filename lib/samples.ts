@@ -96,7 +96,7 @@ export async function blankDocx(): Promise<Uint8Array> {
       }
     } catch { /* fall through */ }
 
-    const { strToU8, zipSync } = await import("https://esm.sh/fflate@0.8.2");
+    const { strToU8, zipSync } = await import("https://esm.sh/fflate@0.8.3");
     cached = zipSync({
       "[Content_Types].xml": strToU8(CONTENT_TYPES),
       "_rels/.rels": strToU8(ROOT_RELS),
