@@ -4,5 +4,5 @@
  * (lib/plate-docx.ts) share them.
  */
 export const DOCX_IO_URL =
-  "https://cdn.jsdelivr.net/gh/arthrod/open-docs@f8cfa3146015d430d45ee9d8882fc879c3a29e28/tools/plate-docx-io/dist/docx-io.js";
-export const DOCX_IO_SRI = "sha384-L/ii233eUymzka2vn3p6XIwcZWOc5KeCwXAZQlxTCMYXpo5q60oBGs8MaF7xQuBi";
+  "https://cdn.jsdelivr.net/gh/arthrod/open-docs@5cbcd24897fc74952224eca5d9cce6a03b5075c0/tools/plate-docx-io/dist/docx-io.js";
+export const DOCX_IO_SRI = "sha384-dF421Y9XNBtWMJibv82zIeKH7K68EQAkNfY9pSMbXZunk1GasPN/B0Ea8H9ylgia";
