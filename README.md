@@ -609,7 +609,9 @@ the one that answered. The model sees the whole open document as markdown plus t
 last 8 chat turns, and has one tool, `edit_document({markdown, summary})`, which
 returns the complete new document. A document too long for the router's 200,000
 tokens goes to free models that take about 1 million. Requests go only to providers
-that do not keep or train on what they are sent (`data_collection: "deny"`). An
+that do not train on what they are sent or store it for other uses
+(`data_collection: "deny"`); some may hold a prompt for a while to detect abuse, unless
+the OpenRouter account is set to zero data retention only. An
 answer cut off by a model's output limit changes nothing in the document. Free
 models have a daily allowance: when it is used up the assistant says so.
 

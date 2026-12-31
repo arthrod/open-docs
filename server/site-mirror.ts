@@ -113,7 +113,12 @@ export async function serveMirror(path: string, here: string, files: R2Bucket): 
       ? "public, max-age=300"
       : "public, max-age=31536000, immutable",
   };
-  const stored = await files.get(key);
+  // A copy that cannot be read is asked of the site again, except where the site no longer has that version.
+  const stored = await files.get(key).catch((err) => {
+    if (MIRRORS[t.site].frozen) throw err;
+    console.warn("[open-docs] mirror read", t.file, err);
+    return null;
+  });
   const page = MIRRORS[t.site].page;
   const script = MIRRORS[t.site].script;
   const shaped = (bytes: Uint8Array): Uint8Array<ArrayBuffer> =>

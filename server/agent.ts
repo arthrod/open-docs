@@ -105,7 +105,9 @@ async function complete(apiKey: string, models: ReturnType<typeof modelsFor>, me
       messages,
       tools: TOOLS,
       tool_choice: "auto",
-      // Visitors open their own documents here: only providers that do not keep or train on them.
+      // Visitors open their own documents here: only providers that do not train on them or store them for
+      // other uses. Some may still hold a prompt for a while to detect abuse: only the OpenRouter account's own "ZDR only"
+      // setting rules those out.
       provider: { data_collection: "deny" },
     }),
   });

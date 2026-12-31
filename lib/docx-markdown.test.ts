@@ -56,10 +56,10 @@ const decimalNoStart = (abstractId: string, numId: string) =>
   `<w:abstractNum w:abstractNumId="${abstractId}"><w:lvl w:ilvl="0"><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum>` +
   `<w:num w:numId="${numId}"><w:abstractNumId w:val="${abstractId}"/></w:num>`;
 
-test("docx: a numbering level without w:start starts at 1, not 0", () => {
-  // <w:start> is optional; its default is 1 (ECMA-376 17.9.23).
+test("docx: a numbering level without w:start starts at 0", () => {
+  // <w:start> is optional; left out, "the starting value shall be zero" (ECMA-376 Part 1, 17.9.25).
   const md = docxToMarkdown(docxWith(p("a", "2") + p("b", "2"), decimalNoStart("1", "2")));
-  assertEquals(md.trim(), "1. a\n2. b");
+  assertEquals(md.trim(), "0. a\n1. b");
 });
 
 test("docx: a lvlOverride's own w:start is honoured", () => {
@@ -71,12 +71,12 @@ test("docx: a lvlOverride's own w:start is honoured", () => {
   assertEquals(md.trim(), "5. a\n6. b");
 });
 
-test("docx: a lvlOverride without w:start starts at 1, not 0", () => {
+test("docx: a lvlOverride without w:start starts at 0, not where the level it replaces did", () => {
   const numbering =
     `<w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="0"><w:start w:val="3"/><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum>` +
     `<w:num w:numId="2"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:lvl w:ilvl="0"><w:numFmt w:val="decimal"/></w:lvl></w:lvlOverride></w:num>`;
   const md = docxToMarkdown(docxWith(p("a", "2") + p("b", "2"), numbering));
-  assertEquals(md.trim(), "1. a\n2. b");
+  assertEquals(md.trim(), "0. a\n1. b");
 });
 
 test("docx: an ordered list keeps counting across a table", () => {

@@ -44,3 +44,20 @@ test("zip mirror: Brotli is sent only to a browser that takes it", async () => {
   const { acceptsBrotli } = await import("./zip-mirror.ts");
   assertEquals(["gzip, deflate, br, zstd", "br", "br;q=0.5", "gzip, br;q=0", "br; q=0.0", "gzip", "", "brotli"].map(acceptsBrotli), [true, true, true, false, false, false, false, false]);
 });
+
+test("zip mirror: storage that cannot be read falls back to the archive", async () => {
+  const { serveZipEntry } = await import("./zip-mirror.ts");
+  const a = archive({ "b/second.txt": strToU8("second") }, 0);
+  const real = globalThis.fetch;
+  globalThis.fetch = async (_url, init) => {
+    const [from, to] = new Headers(init?.headers).get("range")!.slice(6).split("-").map(Number);
+    return new Response(await a.range(from, to), { status: 206 });
+  };
+  const broken = { get: () => Promise.reject(new Error("R2")), put: () => Promise.reject(new Error("R2")) } as unknown as R2Bucket;
+  try {
+    const res = await serveZipEntry({ key: "k", url: "https://example.com/a.zip", index: { "b/second.txt": [a.offsets["b/second.txt"], 6, 0] } }, "b/second.txt", "", broken);
+    assertEquals([res.status, await res.text()], [200, "second"]);
+  } finally {
+    globalThis.fetch = real;
+  }
+});

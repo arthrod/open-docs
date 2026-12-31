@@ -96,7 +96,8 @@ export async function serveZipEntry(archive: Archive, file: string, acceptEncodi
   // "manual": the bytes are already Brotli, the runtime must not compress them again.
   const init: ResponseInit = { headers, ...(br ? { encodeBody: "manual" as const } : {}) };
   const key = zipFileKey(archive.key, name);
-  const stored = await files.get(key);
+  // The archive still has the file when the copy here cannot be read.
+  const stored = await files.get(key).catch((err) => (console.warn("[open-docs] zip mirror read", name, err), null));
   if (stored) return new Response(stored.body, init);
   const bytes = await entryBytes(remoteRange(archive.url), name, entry[0], entry[1], entry[2]);
   await files.put(key, bytes).catch((err) => console.warn("[open-docs] zip mirror store", name, err));

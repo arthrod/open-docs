@@ -35,7 +35,7 @@ test("agent: a long document is sent whole, to models that can take it", async (
 
 test("agent: an answer cut off by the output limit changes nothing", async () => {
   const { result } = await ask("# Old", edit("length"));
-  assertEquals("edit" in (result as object), false);
+  assertEquals(result, { reply: "The model ran out of room before it finished, so I changed nothing. Try a smaller change.", model: "some/model:free" });
 });
 
 test("agent: a used-up free allowance is said plainly", async () => {

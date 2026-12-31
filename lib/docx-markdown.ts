@@ -102,7 +102,7 @@ function readNumbering(doc: Document | undefined): Map<string, Map<number, Level
     return {
       bullet: fmt === "bullet",
       none: fmt === "none",
-      start: start(kid(l, "start")),
+      start: start(kid(l, "start")) ?? 0, // left out, it is zero (ECMA-376 Part 1, 17.9.25)
       restart: start(kid(l, "lvlRestart")),
     };
   };
@@ -121,7 +121,7 @@ function readNumbering(doc: Document | undefined): Map<string, Map<number, Level
       const base = lvls.get(ilvl) ?? { bullet: true };
       const own = kid(o, "lvl");
       const fmt = wAttr(kid(own, "numFmt"), "val");
-      // A whole <w:lvl> replaces the level (start defaults to 1, numFmt to decimal).
+      // A whole <w:lvl> replaces the level (start defaults to 0, numFmt to decimal).
       const lv = own ? { ...level(own), bullet: fmt === "bullet", none: fmt === "none" } : base;
       lvls.set(ilvl, { ...lv, start: start(kid(o, "startOverride")) ?? lv.start });
     }

@@ -1,5 +1,6 @@
 import { test } from "vitest";
 import { assertEquals } from "../scripts/assert.ts";
+import { editors } from "../server/registry.ts";
 import { shells } from "./index.ts";
 
 // Shells are plain objects (a second site imports them too), so their shape is checked here
@@ -20,4 +21,9 @@ test("every wired editor's shell has the fields the routes and the viewer site r
 
 test("no editor is served twice", () => {
   assertEquals(new Set(shells.map((s) => s.slug)).size, shells.length);
+});
+
+test("every editor in the registry has a page, and every page is in the registry", () => {
+  const sorted = (xs: { slug: string }[]) => xs.map((x) => x.slug).sort((a, b) => a.localeCompare(b));
+  assertEquals(sorted(shells), sorted(editors));
 });

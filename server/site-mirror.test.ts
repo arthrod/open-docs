@@ -63,3 +63,19 @@ test("site mirror: the docs.plus demo's script keeps a picture it does not know"
   if (!MIRRORS["genoffice"].page!("index.html", page, "").includes('src="./assets/index-abc.js"')) throw new Error("another demo's address changed");
   if (MIRRORS["genoffice"].script) throw new Error("another demo's script is rewritten");
 });
+
+test("site mirror: storage that cannot be read falls back to the site, but never for the frozen snapshot", async () => {
+  const { mirrorBase } = await import("./site-mirror.ts");
+  const real = globalThis.fetch;
+  const broken = { get: () => Promise.reject(new Error("R2")), put: () => Promise.reject(new Error("R2")) } as unknown as R2Bucket;
+  let asked = 0;
+  globalThis.fetch = async () => (asked++, new Response("engine"));
+  try {
+    const res = await serveMirror(`${mirrorBase("genoffice")}a.css`, "https://here", broken);
+    assertEquals([res.status, await res.text(), asked], [200, "engine", 1]);
+    const said = await serveMirror("/vendor/opendoc/2026-11-05/pkg/a.js", "https://here", broken).then(() => "", (e) => e.message);
+    assertEquals([said, asked], ["R2", 1]);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
