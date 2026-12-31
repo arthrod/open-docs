@@ -13,7 +13,7 @@
     "deploy": "pnpm run typecheck && vitest run && wrangler deploy"
   },
   "dependencies": {
-    "fflate": "0.8.2",
+    "fflate": "0.8.3",
     "hono": "^4.13.28",
     "marked": "18.1.3"
   },
