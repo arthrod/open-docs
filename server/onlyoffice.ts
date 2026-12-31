@@ -36,8 +36,8 @@ export function onlyofficeTarget(path: string): { archive: Archive; file: string
   return file.startsWith("x2t/") ? { archive: X2T, file: file.slice(4) } : { archive: EDITOR, file };
 }
 
-export function serveOnlyoffice(path: string, acceptEncoding: string): Promise<Response> {
+export function serveOnlyoffice(path: string, acceptEncoding: string, files: R2Bucket): Promise<Response> {
   const t = onlyofficeTarget(path);
   if (!t) return Promise.resolve(new Response("not found", { status: 404 }));
-  return serveZipEntry(t.archive, t.file, acceptEncoding);
+  return serveZipEntry(t.archive, t.file, acceptEncoding, files);
 }

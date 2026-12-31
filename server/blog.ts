@@ -3,8 +3,12 @@
  * `blog/`, named by its slug; its title, date and summary are in POSTS below, in the order they are
  * meant to be read: the index lists them so, and each post's footer leads to its neighbours.
  */
-import { marked } from "https://esm.sh/marked@18.1.3?target=es2022";
-import { serveFile } from "https://esm.town/v/std/utils/serve-file.ts";
+import { marked } from "marked";
+import whyWeTest from "../blog/why-we-test.md";
+import whatTheNumbersMean from "../blog/what-the-numbers-mean.md";
+import testAnEditorYourself from "../blog/test-an-editor-yourself.md";
+import whatWentWrong from "../blog/what-went-wrong.md";
+import whatWeFound from "../blog/what-we-found.md";
 import { DS_ROOT, WORDMARK_CSS } from "./styles.ts";
 import { SITE_FOOT_CSS, SITE_NAV_CSS, SITE_NAV_JS, siteFoot, siteNav } from "./site-chrome.ts";
 
@@ -110,7 +114,7 @@ function page(title: string, description: string, path: string, body: string): s
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
-<meta property="og:type" content="${path === "/blog" ? "website" : "article"}"><link rel="canonical" href="https://editors.benchmarks.law${path}">
+<meta property="og:type" content="${path === "/blog" ? "website" : "article"}"><link rel="canonical" href="https://editors.benchmarks.law${esc(path)}">
 <link rel="icon" href="${FAVICON}">
 <style>${CSS}</style></head>
 <body>
@@ -139,16 +143,13 @@ export function blogIndex(): string {
   );
 }
 
-const cache = new Map<string, string>();
-async function markdownOf(slug: string): Promise<string | null> {
-  const hit = cache.get(slug);
-  if (hit) return hit;
-  const res = await serveFile(`/blog/${slug}.md`);
-  if (!res.ok) return null;
-  const text = await res.text();
-  cache.set(slug, text);
-  return text;
-}
+const MARKDOWN: Record<string, string> = {
+  "why-we-test": whyWeTest,
+  "what-the-numbers-mean": whatTheNumbersMean,
+  "test-an-editor-yourself": testAnEditorYourself,
+  "what-went-wrong": whatWentWrong,
+  "what-we-found": whatWeFound,
+};
 
 /**
  * The foot of post number `i`: the post before it on the left, the one after it on the right.
@@ -165,14 +166,14 @@ export async function blogPost(slug: string): Promise<string | null> {
   const i = POSTS.findIndex((p) => p.slug === slug);
   if (i < 0) return null;
   const post = POSTS[i];
-  const md = await markdownOf(slug);
+  const md = MARKDOWN[post.slug];
   if (md == null) return null;
   const html = (await marked.parse(md, { gfm: true }))
     .replaceAll("<table>", '<div class="tw"><table>').replaceAll("</table>", "</table></div>");
   return page(
     `${post.title} · open-docs`,
     post.summary,
-    `/blog/${slug}`,
+    `/blog/${post.slug}`,
     `<p class="eyebrow"><a href="/blog">Blog</a> · Part ${i + 1} of ${POSTS.length} · ${day(post.date)} · ${post.minutes} min read</p>
 <h1>${esc(post.title)}</h1>
 <p class="lede">${esc(post.summary)}</p>

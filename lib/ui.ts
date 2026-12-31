@@ -110,7 +110,7 @@ function fail(where: string, err: unknown) {
   stage.querySelector(".od-error")?.remove();
   const box = document.createElement("div");
   box.className = "od-error";
-  box.innerHTML = `<h3></h3><p>The editor reported an error. The details below are also sent to the val's logs.</p><pre></pre>
+  box.innerHTML = `<h3></h3><p>The editor reported an error. The details below are also sent to this site's logs.</p><pre></pre>
     <div style="display:flex;gap:8px"><button class="od-btn primary" data-act="reload">Reload editor</button><button class="od-btn" data-act="dismiss">Dismiss</button></div>`;
   box.querySelector("h3")!.textContent = where;
   box.querySelector("pre")!.textContent = `${e?.name ?? "Error"}: ${e?.message ?? String(err)}\n\n${
@@ -881,7 +881,7 @@ async function send(promptText?: string) {
     history.push({ role: "user", content: prompt });
     if (json.model) {
       const m = document.querySelector(".od-model");
-      if (m) m.textContent = `${json.model} · via Val Town`;
+      if (m) m.textContent = `${json.model} · via OpenRouter`;
     }
     if (json.edit?.markdown) {
       history.push({ role: "assistant", content: `(edited the document) ${json.edit.summary}` });

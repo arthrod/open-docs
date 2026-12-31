@@ -690,3 +690,16 @@ def test_a_local_lighthouse_analysis_carries_the_load_read_before_it_starts(monk
     monkeypatch.setattr(mll, "analyse_once", lambda *a: seen.append("analysis") or {"performance": 90})
     got = mll.analyse("e/folio", "desktop", "/tmp")
     assert seen == ["load", "analysis"] and got["load1"] == 1.0
+
+
+@pytest.mark.parametrize(
+    ("page", "query", "asked"),
+    [
+        ("r/folio", "", "https://x.test/r/folio?live=1"),
+        ("r/folio", "src=a", "https://x.test/r/folio?src=a&live=1"),
+        ("e/folio", "", "https://x.test/e/folio"),
+        ("e/folio", "src=a", "https://x.test/e/folio?src=a"),
+    ],
+)
+def test_a_server_render_is_analysed_live_and_an_editor_page_as_it_is(page, query, asked):
+    assert lib.live_address("https://x.test", page, query) == asked
