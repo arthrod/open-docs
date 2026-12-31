@@ -12,8 +12,10 @@ import { createHash } from "node:crypto";
 import { globSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { unzipSync } from "fflate";
+import wranglerPackage from "wrangler/package.json" with { type: "json" };
 import { WORDCRAFT_FILES, WORDCRAFT_ZIP_SHA256, WORDCRAFT_ZIP_URL, wordcraftKey } from "../editors/wordcraft/assets.ts";
 import { WORDCRAFT_VERSION } from "../editors/wordcraft/prefetch.ts";
 
@@ -48,6 +50,7 @@ if (what === "wordcraft") {
 mkdirSync(work, { recursive: true });
 const list = join(work, "list.json");
 writeFileSync(list, JSON.stringify(objects));
-execFileSync("pnpm", ["exec", "wrangler", "r2", "bulk", "put", "open-docs-files", "--filename", list, where], { stdio: "inherit" });
+const wrangler = fileURLToPath(new URL(wranglerPackage.bin.wrangler, import.meta.resolve("wrangler/package.json")));
+execFileSync(process.execPath, [wrangler, "r2", "bulk", "put", "open-docs-files", "--filename", list, where], { stdio: "inherit" });
 rmSync(work, { recursive: true });
 console.log(`${objects.length} objects`);

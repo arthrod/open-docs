@@ -114,7 +114,7 @@ function page(title: string, description: string, path: string, body: string): s
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
-<meta property="og:type" content="${path === "/blog" ? "website" : "article"}"><link rel="canonical" href="https://editors.benchmarks.law${path}">
+<meta property="og:type" content="${path === "/blog" ? "website" : "article"}"><link rel="canonical" href="https://editors.benchmarks.law${esc(path)}">
 <link rel="icon" href="${FAVICON}">
 <style>${CSS}</style></head>
 <body>
@@ -166,14 +166,14 @@ export async function blogPost(slug: string): Promise<string | null> {
   const i = POSTS.findIndex((p) => p.slug === slug);
   if (i < 0) return null;
   const post = POSTS[i];
-  const md = MARKDOWN[slug]; // a listed post's slug, never a name of the visitor's choosing
+  const md = MARKDOWN[post.slug];
   if (md == null) return null;
   const html = (await marked.parse(md, { gfm: true }))
     .replaceAll("<table>", '<div class="tw"><table>').replaceAll("</table>", "</table></div>");
   return page(
     `${post.title} · open-docs`,
     post.summary,
-    `/blog/${slug}`,
+    `/blog/${post.slug}`,
     `<p class="eyebrow"><a href="/blog">Blog</a> · Part ${i + 1} of ${POSTS.length} · ${day(post.date)} · ${post.minutes} min read</p>
 <h1>${esc(post.title)}</h1>
 <p class="lede">${esc(post.summary)}</p>

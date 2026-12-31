@@ -1,4 +1,4 @@
-import { test } from "vitest";
+import { expect, test } from "vitest";
 import { assertEquals } from "../scripts/assert.ts";
 import { mirrorTarget, serveMirror } from "./site-mirror.ts";
 
@@ -18,11 +18,11 @@ test("mirror: another snapshot, another site, or a climbing or encoded path is r
 test("site mirror: only the sister site may say the page is shown under its origin", async () => {
   const { pageOrigin } = await import("./site-mirror.ts");
   const own = "https://editors.benchmarks.law";
-  assertEquals(pageOrigin(own, undefined), own, "no claim: own origin");
-  assertEquals(pageOrigin(own, "https://viewers.benchmarks.law"), "https://viewers.benchmarks.law", "sister site refused");
-  assertEquals(pageOrigin(own, "https://viewers.benchmarks.law/eo1"), "https://viewers.benchmarks.law/eo1", "sister site's pass-through path refused");
+  expect(pageOrigin(own, undefined)).toBe(own);
+  expect(pageOrigin(own, "https://viewers.benchmarks.law")).toBe("https://viewers.benchmarks.law");
+  expect(pageOrigin(own, "https://viewers.benchmarks.law/eo1")).toBe("https://viewers.benchmarks.law/eo1");
   for (const bad of ["https://evil.example", "https://viewers.benchmarks.law.evil.example", "https://viewers.benchmarks.law/a/b", "https://viewers.benchmarks.law/..", "https://viewers.benchmarks.law@evil.example"]) {
-    assertEquals(pageOrigin(own, bad), own, `accepted ${bad}`);
+    expect(pageOrigin(own, bad), `accepted ${bad}`).toBe(own);
   }
 });
 
@@ -54,14 +54,14 @@ test("site mirror: the docs.plus demo's script keeps a picture it does not know"
   const { docsPlusKeepPictures, MIRRORS } = await import("./site-mirror.ts");
   const built = "wue=async(e,t)=>{let n=yue[bue(q9(e))];if(!n)throw Error(`Image (${t}) is not part of the bundled media set`);return new URL(n,Q9()).href}";
   const out = docsPlusKeepPictures(built);
-  assertEquals(out.includes("throw Error"), false, "still refuses");
-  assertEquals(!out.includes('if(!n)return URL.createObjectURL(new Blob([q9(e)],{type:t||"image/png"}));return new URL(n,Q9()).href}'), false, out);
-  assertEquals(docsPlusKeepPictures("let a=1;"), "let a=1;", "changed other code");
+  expect(out).not.toContain("throw Error");
+  expect(out).toContain('if(!n)return URL.createObjectURL(new Blob([q9(e)],{type:t||"image/png"}));return new URL(n,Q9()).href}');
+  expect(docsPlusKeepPictures("let a=1;")).toBe("let a=1;");
   // The rewritten script has an address of its own; the other demos' pages keep theirs.
   const page = '<head></head><script type="module" src="./assets/index-abc.js"></script>';
-  assertEquals(Boolean(MIRRORS["docs-plus"].page!("index.html", page, "").includes('src="./assets/index-abc.js?pictures=2"')), true, "no new address");
-  assertEquals(Boolean(MIRRORS["genoffice"].page!("index.html", page, "").includes('src="./assets/index-abc.js"')), true, "another demo's address changed");
-  assertEquals(Boolean(MIRRORS["genoffice"].script), false, "another demo's script is rewritten");
+  expect(MIRRORS["docs-plus"].page!("index.html", page, "")).toContain('src="./assets/index-abc.js?pictures=2"');
+  expect(MIRRORS["genoffice"].page!("index.html", page, "")).toContain('src="./assets/index-abc.js"');
+  expect(MIRRORS["genoffice"].script).toBeFalsy();
 });
 
 test("site mirror: storage that cannot be read falls back to the site, but never for the frozen snapshot", async () => {

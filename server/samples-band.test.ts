@@ -1,4 +1,4 @@
-import { test } from "vitest";
+import { expect, test } from "vitest";
 import { assert, assertEquals } from "../scripts/assert.ts";
 import { editors } from "./registry.ts";
 import { type SampleMeasurements, samplesBand } from "./samples-band.ts";
@@ -30,7 +30,7 @@ test("the redline table says how each engine treats tracked changes; a failure i
 test("every engine in the registry that can open a sample has a revisions note", () => {
   for (const e of editors) {
     if (e.slug === "cite-check") continue; // its own page: a fixed brief, no Samples menu comparison
-    assertEquals(Boolean(REVISION_NOTES[e.slug]), true, `no revisions note for ${e.slug}`);
+    expect(REVISION_NOTES[e.slug], `no revisions note for ${e.slug}`).toBeTruthy();
   }
 });
 
@@ -181,11 +181,11 @@ test("the home page does not promise an editor, an export or an assistant a page
   const html = landingPage(editors);
   const card = (slug: string) => {
     const i = html.indexOf(`href="/e/${slug}"`);
-    if (i < 0) throw new Error(`no card for ${slug}`);
+    expect(i, `no card for ${slug}`).toBeGreaterThanOrEqual(0);
     return html.slice(i, html.indexOf("</a>", i));
   };
-  assertEquals(card("fidus-writer").includes("AI assistant"), false, "Fidus Writer's card promises an assistant");
-  assertEquals(card("fidus-writer").includes(".docx in/out"), false, "Fidus Writer's card promises an export");
-  assertEquals(Boolean(card("office-open").includes("Open page")), true, "office-open's card calls it an editor");
-  assertEquals(Boolean(card("genoffice").includes("AI assistant")), true, "GenOffice's card lost its assistant tag");
+  expect(card("fidus-writer")).not.toContain("AI assistant");
+  expect(card("fidus-writer")).not.toContain(".docx in/out");
+  expect(card("office-open")).toContain("Open page");
+  expect(card("genoffice")).toContain("AI assistant");
 });
