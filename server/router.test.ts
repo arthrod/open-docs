@@ -164,7 +164,7 @@ test("menu offers the redline and 500-page samples, and their routes exist", asy
   const { FIXTURES, fixtureBytes } = await import("./fixtures.ts");
   const html = await get("/e/plate");
   for (const f of FIXTURES) {
-    if (!html.includes(`data-file="${f.file}"`)) throw new Error(`no menu item for ${f.file}`);
+    assertEquals(Boolean(html.includes(`data-file="${f.file}"`)), true, `no menu item for ${f.file}`);
   }
   // A fixture whose bytes do not match the pinned hash is refused, not served.
   const wrong = () => Promise.resolve(new Response(new Uint8Array([0x50, 0x4b, 1, 2])));
@@ -174,5 +174,5 @@ test("menu offers the redline and 500-page samples, and their routes exist", asy
   } catch (e) {
     refused = /SHA-256/.test((e as Error).message);
   }
-  if (!refused) throw new Error("a fixture with the wrong hash was accepted");
+  assertEquals(Boolean(refused), true, "a fixture with the wrong hash was accepted");
 });
