@@ -56,8 +56,10 @@ jobs:
             sleep 10
           done
       - name: Every engine, every sample
+        env:
+          RUNS: ${{ inputs.runs || '5' }}
         run: |
-          uv run --with playwright python -I scripts/measure_samples.py all showcase,redline,lorem-500 "${{ inputs.runs || '5' }}" \
+          uv run --with playwright python -I scripts/measure_samples.py all showcase,redline,lorem-500 "$RUNS" \
             --out "docs/samples/$(date +%F).json" --latest docs/samples/latest.json --shots shots
       - name: README tables from the new files
         run: python3 scripts/readme_tables.py
